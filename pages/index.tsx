@@ -93,56 +93,61 @@ export const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
     baseHeaders["Authorization"] = `Bearer ${process.env.GH_AUTH_TOKEN}`;
   }
 
-  for (const fullName of repoNames) {
-    try {
-      // Fetch top 3 contributor avatars
-      const avatarsRes = await fetch(
-        `https://api.github.com/repos/${fullName}/contributors?per_page=3`,
-        {
-          headers: baseHeaders,
-        }
-      );
-
-      const avatarsData = avatarsRes.ok
-        ? ((await avatarsRes.json()) as Array<{ avatar_url: string }>)
-        : [];
-
-      const avatars = avatarsData.slice(0, 3).map((c) => c.avatar_url);
-
-      // Fetch contributor count (using per_page=1 to inspect Link header)
-      let total = avatarsData.length; // fallback
+  // ⚡ Bolt: Fetch contributors concurrently to reduce build/page generation time
+  // Using Promise.all to fetch avatars and counts in parallel for all repositories
+  await Promise.all(
+    repoNames.map(async (fullName) => {
       try {
-        const countRes = await fetch(
-          `https://api.github.com/repos/${fullName}/contributors?per_page=1&anon=1`,
-          {
+        const [avatarsRes, countRes] = await Promise.all([
+          // Fetch top 3 contributor avatars
+          fetch(`https://api.github.com/repos/${fullName}/contributors?per_page=3`, {
             headers: baseHeaders,
-          }
-        );
+          }),
+          // Fetch contributor count (using per_page=1 to inspect Link header)
+          fetch(`https://api.github.com/repos/${fullName}/contributors?per_page=1&anon=1`, {
+            headers: baseHeaders,
+          }).catch((e) => {
+            console.error(`Error fetching contributor count for ${fullName}`, e);
+            return null;
+          }),
+        ]);
 
-        const link = countRes.headers.get("link");
-        if (link && /rel="last"/.test(link)) {
-          const match = link.match(/&?page=(\d+)>; rel="last"/);
-          if (match?.[1]) {
-            total = parseInt(match[1], 10);
+        const avatarsData = avatarsRes.ok
+          ? ((await avatarsRes.json()) as Array<{ avatar_url: string }>)
+          : [];
+
+        const avatars = avatarsData.slice(0, 3).map((c) => c.avatar_url);
+
+        let total = avatarsData.length; // fallback
+
+        if (countRes) {
+          try {
+            const link = countRes.headers.get("link");
+            if (link && /rel="last"/.test(link)) {
+              const match = link.match(/&?page=(\d+)>; rel="last"/);
+              if (match?.[1]) {
+                total = parseInt(match[1], 10);
+              }
+            } else {
+              const oneData = countRes.ok ? ((await countRes.json()) as any[]) : [];
+              total = oneData.length;
+            }
+          } catch {
+            // ignore errors, keep fallback
+            console.error(`Error parsing count response for ${fullName}`);
           }
-        } else {
-          const oneData = countRes.ok ? ((await countRes.json()) as any[]) : [];
-          total = oneData.length;
         }
-      } catch {
-        // ignore errors, keep fallback
-        console.error(`Error fetching contributors for ${fullName}`);
-      }
 
-      contributorsByRepo[fullName] = {
-        avatars,
-        total,
-      };
-    } catch {
-      console.error(`Error fetching contributors for ${fullName}`);
-      contributorsByRepo[fullName] = { avatars: [], total: 0 };
-    }
-  }
+        contributorsByRepo[fullName] = {
+          avatars,
+          total,
+        };
+      } catch (e) {
+        console.error(`Error fetching contributors for ${fullName}`, e);
+        contributorsByRepo[fullName] = { avatars: [], total: 0 };
+      }
+    })
+  );
 
   cachedContributors = {
     data: contributorsByRepo,

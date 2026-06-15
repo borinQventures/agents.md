@@ -1,0 +1,3 @@
+## 2024-05-18 - Promise.all and Map ordering
+**Learning:** `Promise.all` executes concurrently, so resolving asynchronous operations and directly assigning them to a single object like `contributorsByRepo[fullName] = ...` can result in non-deterministic ordering of keys in the object, varying by how quickly the requests resolve. If the frontend depends on `Object.keys()` to render the elements, this causes random shuffling of elements on each build.
+**Action:** Always map results from `Promise.all` first, and then iterate through the resulting array synchronously to assign to an object in the correct original order, or use a `Map` which guarantees insertion order.

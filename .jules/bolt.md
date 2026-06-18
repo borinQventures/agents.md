@@ -1,0 +1,3 @@
+## 2024-05-18 - [Optimize GitHub Data Fetching in getStaticProps]
+**Learning:** Found a sequential I/O bottleneck in a Next.js `getStaticProps` function where GitHub API calls for multiple repositories (avatars and count) were awaited one by one using a `for...of` loop and sequential `fetch` calls. This significantly increased the build and SSG generation time.
+**Action:** Always prefer `Promise.all` over sequential iteration for independent data fetching operations to leverage concurrency and reduce overall latency. This includes fetching multiple independent pieces of data for a single item, as well as mapping over multiple items.

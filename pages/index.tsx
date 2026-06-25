@@ -93,7 +93,9 @@ export const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
     baseHeaders["Authorization"] = `Bearer ${process.env.GH_AUTH_TOKEN}`;
   }
 
-  for (const fullName of repoNames) {
+  // ⚡ Bolt: Fetch contributors for all repositories concurrently instead of sequentially
+  // This reduces the total time of getStaticProps by parallelizing network requests
+  await Promise.all(repoNames.map(async (fullName) => {
     try {
       // Fetch top 3 contributor avatars
       const avatarsRes = await fetch(
@@ -142,7 +144,7 @@ export const getStaticProps: GetStaticProps<LandingPageProps> = async () => {
       console.error(`Error fetching contributors for ${fullName}`);
       contributorsByRepo[fullName] = { avatars: [], total: 0 };
     }
-  }
+  }));
 
   cachedContributors = {
     data: contributorsByRepo,

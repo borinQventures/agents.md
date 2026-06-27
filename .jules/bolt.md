@@ -1,0 +1,3 @@
+## 2024-06-27 - Parallelize Network Requests in getStaticProps
+**Learning:** During Incremental Static Regeneration (ISR) and static page generation, the application was resolving GitHub API fetch operations sequentially within a `for...of` loop. This caused a bottleneck where rendering the page was bounded by `O(N)` network latency, rather than `O(1)`. Wait times for static generation would continually increase as more repositories were added.
+**Action:** When gathering data from external APIs inside `getStaticProps` or similar data-fetching lifecycle methods, evaluate loops to see if iterations are completely independent. If so, utilize `Promise.all` alongside `.map()` to request the data in parallel to greatly reduce total loading time and static compilation phases.

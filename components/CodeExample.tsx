@@ -133,6 +133,10 @@ export default function CodeExample({
   const md = code ?? EXAMPLE_AGENTS_MD;
   const [copied, setCopied] = React.useState(false);
 
+  // Memoize the parsed markdown to avoid re-parsing on every render
+  // (e.g. when the `copied` state changes)
+  const parsedMarkdown = React.useMemo(() => parseMarkdown(md), [md]);
+
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(md);
@@ -183,7 +187,7 @@ export default function CodeExample({
           } border border-gray-200 dark:border-gray-700 shadow-sm`}
         >
           <code>
-            {parseMarkdown(md)}
+            {parsedMarkdown}
           </code>
         </pre>
       </div>

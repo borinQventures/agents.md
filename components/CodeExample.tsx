@@ -143,6 +143,9 @@ export default function CodeExample({
     }
   };
 
+  // Memoize parsed markdown to avoid re-parsing when copied state changes
+  const parsedMarkdown = React.useMemo(() => parseMarkdown(md), [md]);
+
   const content = (
     <>
       <div className="relative">
@@ -183,7 +186,7 @@ export default function CodeExample({
           } border border-gray-200 dark:border-gray-700 shadow-sm`}
         >
           <code>
-            {parseMarkdown(md)}
+            {parsedMarkdown}
           </code>
         </pre>
       </div>

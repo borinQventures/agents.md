@@ -143,7 +143,7 @@ type LogoItemProps = AgentEntry & {
   variant?: "marquee" | "grid";
 };
 
-function LogoItem({
+const LogoItem = React.memo(function LogoItem({
   name,
   url,
   from,
@@ -212,7 +212,7 @@ function LogoItem({
       </div>
     </a>
   );
-}
+});
 
 function LogoMarqueeRow({
   agents,

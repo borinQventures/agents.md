@@ -133,6 +133,11 @@ export default function CodeExample({
   const md = code ?? EXAMPLE_AGENTS_MD;
   const [copied, setCopied] = React.useState(false);
 
+  // ⚡ Bolt: Memoize parsed markdown to prevent re-parsing during re-renders
+  // e.g., when the `copied` state changes (which triggers a re-render).
+  // Impact: Eliminates redundant O(N) string parsing/node creation on copy button click.
+  const parsedMarkdown = React.useMemo(() => parseMarkdown(md), [md]);
+
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(md);
@@ -183,7 +188,7 @@ export default function CodeExample({
           } border border-gray-200 dark:border-gray-700 shadow-sm`}
         >
           <code>
-            {parseMarkdown(md)}
+            {parsedMarkdown}
           </code>
         </pre>
       </div>

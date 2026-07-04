@@ -165,6 +165,8 @@ function ExampleCard({
                     key={i}
                     src={url}
                     alt="Contributor avatar"
+                    loading="lazy"
+                    decoding="async"
                     className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-gray-900 object-cover block shrink-0"
                   />
                 ))

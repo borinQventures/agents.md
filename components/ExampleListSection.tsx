@@ -160,11 +160,13 @@ function ExampleCard({
           <div className="flex items-center justify-center -space-x-2">
             {orderedAvatars.length > 0
               ? orderedAvatars.map((url, i) => (
+                  // ⚡ Bolt: Native lazy loading defers offscreen avatar requests, reducing initial payload overhead.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={i}
                     src={url}
                     alt="Contributor avatar"
+                    loading="lazy"
                     className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-gray-900 object-cover block shrink-0"
                   />
                 ))
